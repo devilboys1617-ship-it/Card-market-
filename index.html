@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Store - Premium</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #13131f;
+            --primary: #00f3ff;
+            --secondary: #bc13fe;
+            --text-main: #ffffff;
+            --text-muted: #a0a0b0;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); overflow-x: hidden; }
+
+        /* --- UI Elements --- */
+        .btn {
+            background: transparent; border: 1px solid var(--primary); color: var(--primary);
+            padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.3s;
+            text-transform: uppercase; letter-spacing: 1px; width: fit-content;
+        }
+        .btn:hover { background: var(--primary); color: black; box-shadow: 0 0 15px var(--primary); }
+        .btn-secondary { border-color: var(--secondary); color: var(--secondary); }
+        .btn-secondary:hover { background: var(--secondary); color: white; box-shadow: 0 0 15px var(--secondary); }
+
+        input {
+            width: 100%; padding: 14px; margin-bottom: 15px; background: #000;
+            border: 1px solid var(--border); border-radius: 6px; color: white; outline: none;
+        }
+        input:focus { border-color: var(--primary); }
+
+        /* --- Auth Overlay --- */
+        #auth-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 9999; display: flex;
+            justify-content: center; align-items: center; backdrop-filter: blur(10px);
+        }
+        .auth-card {
+            background: var(--bg-card); padding: 30px; width: 90%; max-width: 400px;
+            border-radius: 15px; border: 1px solid var(--border); box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        }
+        .tabs { display: flex; margin-bottom: 25px; border-bottom: 1px solid var(--border); }
+        .tab-btn {
+            flex: 1; padding: 15px; background: none; border: none; color: var(--text-muted);
+            cursor: pointer; font-size: 1rem; font-weight: 600; transition: 0.3s;
+        }
+        .tab-btn.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+        .form-box { display: none; }
+        .form-box.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+
+        /* --- Main Layout --- */
+        #main-website { display: none; }
+        header {
+            padding: 20px 5%; background: rgba(19, 19, 31, 0.9); display: flex;
+            justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .hero {
+            padding: 60px 20px; text-align: center;
+            background: radial-gradient(circle at center, rgba(0, 243, 255, 0.1), transparent 70%);
+        }
+
+        /* --- New Product Card Design for Images --- */
+        .products-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px; padding: 20px 5%;
+        }
+        .product-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; overflow: hidden; transition: 0.3s;
+            display: flex; flex-direction: column;
+        }
+        .product-card:hover { transform: translateY(-5px); border-color: var(--secondary); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        .p-image-container {
+            width: 100%; height: 180px; background: #000; position: relative;
+        }
+        .p-image-container img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+        .p-badge {
+            position: absolute; top: 10px; right: 10px;
+            background: var(--primary); color: #000; font-weight: bold;
+            padding: 4px 10px; border-radius: 20px; font-size: 0.7rem;
+        }
+
+        .p-details { padding: 20px; flex: 1; display: flex; flex-direction: column; }
+        .p-title { font-size: 1.1rem; color: white; margin-bottom: 5px; }
+        .p-desc { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 15px; }
+        
+        .p-price-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; margin-bottom: 15px; }
+        .price { font-size: 1.3rem; color: var(--secondary); font-weight: bold; }
+        .old-price { text-decoration: line-through; color: #555; font-size: 0.9rem; }
+
+    </style>
+</head>
+<body>
+
+    <!-- AUTH SECTION -->
+    <div id="auth-overlay">
+        <div class="auth-card">
+            <h2 style="text-align:center; color:white; margin-bottom:20px;">Store Login</h2>
+            <div class="tabs">
+                <button type="button" class="tab-btn active" id="tab-login" onclick="toggleAuth('login')">Login</button>
+                <button type="button" class="tab-btn" id="tab-signup" onclick="toggleAuth('signup')">Sign Up</button>
+            </div>
+            <!-- Login Form -->
+            <form id="form-login" class="form-box active">
+                <input type="email" id="login-email" placeholder="Email Address" required>
+                <input type="password" id="login-pass" placeholder="Password" required>
+                <button type="submit" class="btn" style="width:100%">Login Now</button>
+            </form>
+            <!-- Sign Up Form -->
+            <form id="form-signup" class="form-box">
+                <input type="email" id="signup-email" placeholder="Email Address" required>
+                <input type="text" id="signup-username" placeholder="Username" required>
+                <input type="password" id="signup-pass" placeholder="Create Password" required>
+                <input type="password" id="signup-confirm" placeholder="Confirm Password" required>
+                <button type="submit" class="btn btn-secondary" style="width:100%">Create Account</button>
+            </form>
+            <p id="error-msg" style="color:#ff4444; text-align:center; margin-top:15px; font-size:0.9rem;"></p>
+        </div>
+    </div>
+
+    <!-- MAIN WEBSITE -->
+    <div id="main-website">
+        <header>
+            <div>
+                <h2 id="store-name" style="color:var(--primary)">My Store</h2>
+                <small style="color:var(--text-muted)">Digital Products</small>
+            </div>
+            <div style="display:flex; align-items:center; gap:15px;">
+                <span id="user-display" style="color:white; display:none; font-size:0.9rem;"></span>
+                <button onclick="logout()" class="btn btn-secondary" style="padding:8px 15px; font-size:0.8rem;">Logout</button>
+            </div>
+        </header>
+
+        <div class="hero">
+            <h1 style="font-size:2.5rem; margin-bottom:10px;">Best Digital Deals</h1>
+            <p style="color:var(--text-muted); margin-bottom:20px;">Instant Delivery via WhatsApp/Email</p>
+            <button onclick="document.getElementById('products-area').scrollIntoView({behavior:'smooth'})" class="btn">Shop Now</button>
+        </div>
+
+        <div id="products-area">
+            <h3 style="padding: 0 5%; margin-top:30px; color:var(--text-main); border-left:4px solid var(--secondary); padding-left:15px; margin-left:5%;">Latest Products</h3>
+            <div id="products-grid" class="products-grid">
+                <p style="color:white">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <script>
+        // --- REPLACE CONFIG HERE ---
+        const firebaseConfig = {
+  apiKey: "AIzaSyBjdELoUZKA8yzh4p6uxIcmhKsMXFzE8wQ",
+  authDomain: "card-market-30031.firebaseapp.com",
+  databaseURL: "https://card-market-30031-default-rtdb.firebaseio.com",
+  projectId: "card-market-30031",
+  storageBucket: "card-market-30031.firebasestorage.app",
+  messagingSenderId: "474265289598",
+  appId: "1:474265289598:web:0306e39cd1bf4dd960e92f"
+};
+        
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        // --- AUTH LOGIC ---
+        function toggleAuth(mode) {
+            document.getElementById('error-msg').innerText = "";
+            if (mode === 'signup') {
+                document.getElementById('form-login').classList.remove('active');
+                document.getElementById('form-signup').classList.add('active');
+                document.getElementById('tab-login').classList.remove('active');
+                document.getElementById('tab-signup').classList.add('active');
+            } else {
+                document.getElementById('form-signup').classList.remove('active');
+                document.getElementById('form-login').classList.add('active');
+                document.getElementById('tab-signup').classList.remove('active');
+                document.getElementById('tab-login').classList.add('active');
+            }
+        }
+
+        document.getElementById('form-login').addEventListener('submit', (e) => {
+            e.preventDefault();
+            auth.signInWithEmailAndPassword(document.getElementById('login-email').value, document.getElementById('login-pass').value)
+                .catch(err => document.getElementById('error-msg').innerText = err.message);
+        });
+
+        document.getElementById('form-signup').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pass = document.getElementById('signup-pass').value;
+            if(pass !== document.getElementById('signup-confirm').value) {
+                document.getElementById('error-msg').innerText = "Passwords don't match"; return;
+            }
+            auth.createUserWithEmailAndPassword(document.getElementById('signup-email').value, pass)
+                .then((cred) => {
+                    db.ref('users/' + cred.user.uid).set({
+                        username: document.getElementById('signup-username').value,
+                        email: cred.user.email
+                    });
+                })
+                .catch(err => document.getElementById('error-msg').innerText = err.message);
+        });
+
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                document.getElementById('auth-overlay').style.display = 'none';
+                document.getElementById('main-website').style.display = 'block';
+                loadData(user.uid);
+            } else {
+                document.getElementById('auth-overlay').style.display = 'flex';
+                document.getElementById('main-website').style.display = 'none';
+            }
+        });
+
+        function logout() { auth.signOut(); }
+
+        // --- DATA LOGIC ---
+        function loadData(uid) {
+            db.ref('users/' + uid).once('value').then(s => {
+                if(s.val()) {
+                    document.getElementById('user-display').innerText = "Hi, " + s.val().username;
+                    document.getElementById('user-display').style.display = 'inline';
+                }
+            });
+            db.ref('settings').on('value', s => {
+                if(s.val()) document.getElementById('store-name').innerText = s.val().storeName || "Store";
+            });
+            
+            // LOAD PRODUCTS WITH IMAGES
+            const grid = document.getElementById('products-grid');
+            db.ref('products').on('value', snap => {
+                grid.innerHTML = '';
+                const data = snap.val();
+                if(!data) { grid.innerHTML = '<p style="color:#777">No products.</p>'; return; }
+                
+                Object.keys(data).forEach(key => {
+                    const p = data[key];
+                    // Fallback image if URL is empty
+                    const imgUrl = p.image || 'https://via.placeholder.com/400x200?text=No+Image';
+                    
+                    const card = document.createElement('div');
+                    card.className = 'product-card';
+                    card.innerHTML = `
+                        <div class="p-image-container">
+                            <img src="${imgUrl}" alt="${p.title}" onerror="this.src='https://via.placeholder.com/400x200?text=Error'">
+                            <span class="p-badge">${p.badgeText || 'HOT'}</span>
+                        </div>
+                        <div class="p-details">
+                            <h3 class="p-title">${p.title}</h3>
+                            <p class="p-desc">${p.amount} • ${p.brand || 'Digital'}</p>
+                            <div class="p-price-row">
+                                <div>
+                                    <span class="price">₹${p.price}</span>
+                                    ${p.mrp ? `<span class="old-price">₹${p.mrp}</span>` : ''}
+                                </div>
+                                <button onclick="window.open('${p.rzpLink}', '_blank')" class="btn" style="padding:8px 16px; font-size:0.8rem;">Buy</button>
+                            </div>
+                            <small style="color:#555; font-size:0.75rem; margin-top:10px;">${p.footerNote || 'Instant Delivery'}</small>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
